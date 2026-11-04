@@ -9,6 +9,7 @@ from app.services.skill_extractor import SkillExtractor
 from app.services.skill_normalizer import SkillNormalizer
 from app.services.resume_information_extractor import ResumeInformationExtractor
 from app.services.job_description_processor import JobDescriptionProcessor
+from app.services.tfidf_service import TFIDFService
 
 app = FastAPI(
     title="AI Resume Screening Service",
@@ -22,6 +23,7 @@ skill_extractor = SkillExtractor()
 skill_normalizer = SkillNormalizer()
 resume_information_extractor = ResumeInformationExtractor()
 job_description_processor = JobDescriptionProcessor()
+tfidf_service = TFIDFService()
 
 class PreprocessRequest(BaseModel):
     text: str
@@ -37,6 +39,8 @@ class ResumeInformationRequest(BaseModel):
 
 class JobDescriptionRequest(BaseModel):
     text: str
+class TFIDFRequest(BaseModel):
+    documents: list[str]
 
 @app.get("/health")
 def health_check():
@@ -125,3 +129,11 @@ def process_job_description(request: JobDescriptionRequest):
             status_code=400,
             detail=str(e)
         )
+@app.post("/tfidf-vectorize")
+def vectorize_documents(request: TFIDFRequest):
+
+    try:
+        return tfidf_service.vectorize(request.documents)
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))

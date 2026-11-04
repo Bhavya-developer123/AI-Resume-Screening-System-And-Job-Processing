@@ -4,3 +4,4 @@ pydantic
 pypdf
 python-docx
 python-multipart
+scikit-learn
