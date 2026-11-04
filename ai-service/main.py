@@ -1,30 +1,50 @@
-from fastapi import FastAPI, UploadFile, File, HTTPException
 import os
 import shutil
 import tempfile
+from fastapi import FastAPI, UploadFile, File, HTTPException
+from pydantic import BaseModel
 from app.services.resume_parser import ResumeParser
 from app.services.text_preprocessor import TextPreprocessor
-from pydantic import BaseModel
 from app.services.skill_extractor import SkillExtractor
 from app.services.skill_normalizer import SkillNormalizer
-from app.services.resume_information_extractor import (
-    ResumeInformationExtractor
-)
+from app.services.resume_information_extractor import ResumeInformationExtractor
+from app.services.job_description_processor import JobDescriptionProcessor
+
 app = FastAPI(
     title="AI Resume Screening Service",
     description="AI service for resume processing and job matching",
     version="1.0.0"
 )
+
 resume_parser = ResumeParser()
+text_preprocessor = TextPreprocessor()
 skill_extractor = SkillExtractor()
 skill_normalizer = SkillNormalizer()
 resume_information_extractor = ResumeInformationExtractor()
+job_description_processor = JobDescriptionProcessor()
+
+class PreprocessRequest(BaseModel):
+    text: str
+
+class SkillExtractionRequest(BaseModel):
+    text: str
+
+class SkillNormalizationRequest(BaseModel):
+    skills: list[str]
+
+class ResumeInformationRequest(BaseModel):
+    text: str
+
+class JobDescriptionRequest(BaseModel):
+    text: str
+
 @app.get("/health")
 def health_check():
     return {
         "status": "UP",
         "service": "AI Resume Screening Service"
     }
+
 @app.post("/parse-resume")
 async def parse_resume(file: UploadFile = File(...)):
     extension = os.path.splitext(file.filename)[1].lower()
@@ -59,26 +79,17 @@ async def parse_resume(file: UploadFile = File(...)):
         if "temp_file_path" in locals() and os.path.exists(temp_file_path):
             os.remove(temp_file_path)
 
-
-text_preprocessor = TextPreprocessor()
-class PreprocessRequest(BaseModel):
-    text: str
-
-
 @app.post("/preprocess-text")
 def preprocess_text(request: PreprocessRequest):
-
     try:
         result = text_preprocessor.preprocess(request.text)
         return result
-
     except ValueError as e:
         raise HTTPException(
             status_code=400,
             detail=str(e)
         )
-class SkillExtractionRequest(BaseModel):
-    text: str
+
 @app.post("/extract-skills")
 def extract_skills(request: SkillExtractionRequest):
     try:
@@ -86,19 +97,12 @@ def extract_skills(request: SkillExtractionRequest):
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-class SkillNormalizationRequest(BaseModel):
-    skills: list[str]
 @app.post("/normalize-skills")
 def normalize_skills(request: SkillNormalizationRequest):
     try:
         return skill_normalizer.normalize_skills(request.skills)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-
-
-class ResumeInformationRequest(BaseModel):
-    text: str
-
 
 @app.post("/extract-resume-info")
 def extract_resume_info(request: ResumeInformationRequest):
@@ -108,3 +112,16 @@ def extract_resume_info(request: ResumeInformationRequest):
         )
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+@app.post("/process-job-description")
+def process_job_description(request: JobDescriptionRequest):
+    try:
+        result = job_description_processor.process_job_description(
+            request.text
+        )
+        return result
+    except ValueError as e:
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        )
