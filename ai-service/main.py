@@ -10,6 +10,7 @@ from app.services.skill_normalizer import SkillNormalizer
 from app.services.resume_information_extractor import ResumeInformationExtractor
 from app.services.job_description_processor import JobDescriptionProcessor
 from app.services.tfidf_service import TFIDFService
+from app.services.similarity_service import SimilarityService
 
 app = FastAPI(
     title="AI Resume Screening Service",
@@ -24,6 +25,7 @@ skill_normalizer = SkillNormalizer()
 resume_information_extractor = ResumeInformationExtractor()
 job_description_processor = JobDescriptionProcessor()
 tfidf_service = TFIDFService()
+similarity_service = SimilarityService()
 
 class PreprocessRequest(BaseModel):
     text: str
@@ -41,7 +43,10 @@ class JobDescriptionRequest(BaseModel):
     text: str
 class TFIDFRequest(BaseModel):
     documents: list[str]
-
+class SimilarityRequest(BaseModel):
+    resume_text: str
+    job_text: str
+    
 @app.get("/health")
 def health_check():
     return {
@@ -134,6 +139,17 @@ def vectorize_documents(request: TFIDFRequest):
 
     try:
         return tfidf_service.vectorize(request.documents)
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+@app.post("/calculate-similarity")
+def calculate_similarity(request: SimilarityRequest):
+
+    try:
+        return similarity_service.calculate_similarity(
+            request.resume_text,
+            request.job_text
+        )
 
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
