@@ -11,7 +11,7 @@ from app.services.resume_information_extractor import ResumeInformationExtractor
 from app.services.job_description_processor import JobDescriptionProcessor
 from app.services.tfidf_service import TFIDFService
 from app.services.similarity_service import SimilarityService
-
+from app.services.semantic_embedding_service import SemanticEmbeddingService
 app = FastAPI(
     title="AI Resume Screening Service",
     description="AI service for resume processing and job matching",
@@ -26,7 +26,7 @@ resume_information_extractor = ResumeInformationExtractor()
 job_description_processor = JobDescriptionProcessor()
 tfidf_service = TFIDFService()
 similarity_service = SimilarityService()
-
+semantic_embedding_service = SemanticEmbeddingService()
 class PreprocessRequest(BaseModel):
     text: str
 
@@ -46,7 +46,9 @@ class TFIDFRequest(BaseModel):
 class SimilarityRequest(BaseModel):
     resume_text: str
     job_text: str
-    
+class SemanticSimilarityRequest(BaseModel):
+    resume_text: str
+    job_text: str
 @app.get("/health")
 def health_check():
     return {
@@ -147,6 +149,19 @@ def calculate_similarity(request: SimilarityRequest):
 
     try:
         return similarity_service.calculate_similarity(
+            request.resume_text,
+            request.job_text
+        )
+
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+@app.post("/semantic-similarity")
+def calculate_semantic_similarity(
+    request: SemanticSimilarityRequest
+):
+
+    try:
+        return semantic_embedding_service.calculate_semantic_similarity(
             request.resume_text,
             request.job_text
         )
